@@ -97,7 +97,7 @@ function buildFoley(k,variant=0,rate=24000){
   // De-click attack and fade all samples completely to zero.
   x*=Math.min(1,t/.0012)*Math.min(1,(dur-t)/.035);data[i]=x;max=Math.max(max,Math.abs(x));
  }
- const scale=peak/Math.max(.0001,max);for(let i=0;i<n;i++)data[i]*=scale;return data;
+ const scale=peak/Math.max(.0001,max);for(let i=0;i<n;i++){let v=data[i]*scale;if(isImpact){v=peak*Math.tanh(2.6*v/peak)/Math.tanh(2.6);}else if(isLaunch){v*=k==='missile'?.48:.60;}data[i]=v;}return data;
 }
 function playFoley(k){
  let spec=foleySpecs[k];if(!spec)return false;
