@@ -50,7 +50,7 @@ const QUEUE=25,TX=4.50,TZ=8.65,TURNS=3.5,HEIGHT=7.45;let desired=0;let W,H,S,Z,B
 const MODES={relax:{name:'RELAX',army:28,hp:1.00,growth:.90,interval:3.5,min:1.85,pace:.94,loss:.88,crate:.92,reward:1.05,rest:10,count:0},valhalla:{name:'VALHALLA',army:24,hp:1.13,growth:1.07,interval:3.05,min:1.5,pace:1.04,loss:1.02,crate:1.04,reward:.90,rest:9,count:1},ragnarok:{name:'RAGNARÖK',army:20,hp:1.29,growth:1.15,interval:2.65,min:1.25,pace:1.09,loss:1.10,crate:1.12,reward:.85,rest:7,count:2}};
 let mode='relax';try{let saved=localStorage.getItem('legionModeV10');if(MODES[saved])mode=saved}catch(e){}const diff=()=>MODES[mode];const recordKey=()=> 'endlessLegionHighV17_'+mode;
 function loadHigh(){high=0;try{high=+localStorage.getItem(recordKey())||0}catch(e){}}loadHigh();
-const weapons=[["Longbow",0.33,1,"#ffe4a5","arrow","Balanced arrow volley",0],["Legion Spear",0.56,1.04,"#c7eaff","pierce","Pierces two additional groups",2],["Iron Cannon",0.88,1.18,"#ffd166","cannon","Heavy shells blast up to four groups in a wide area",11],["P226",0.38,1.16,"#ffe5a5","bullet","Precise single-target shots",12],["M4 Carbine",0.18,1.24,"#ffedb5","rifle","Rapid reliable volleys",17],["M82 Barrett",0.85,1.3,"#ffe7b0","heavybullet","Pierces three rear groups; bonus boss damage",21],["M134 Minigun",0.1,1.36,"#ffc87c","machine","Rotary barrage; suppresses nearby groups",22],["M79 Thumper",0.85,1.39,"#ffba78","grenade","Lobbed grenade; explosive area damage",23],["FGM-148 Javelin",1.12,1.48,"#fff1a6","missile","Wider explosion, rear splash, bonus boss damage",25],["Hyperion",0.69,1.52,"#8beeff","rail","High-energy slug pierces four rear groups",29],["Prometheus",0.82,1.56,"#70ffbd","plasma","Plasma blast leaves a damaging energy field",26],["Helios",0.14,1.6,"#ff5469","laser","Continuous red beam pierces four rear groups",27],["Skadi's Wrath",0.36,1.65,"#80e8ff","ice","Divine frost slows multiple groups",5],["Surtr's Inferno",0.48,1.69,"#ff773c","fire","Divine flame burns multiple nearby groups",4],["Mjölnir",0.56,1.74,"#b9dfff","chain","Thunder hammer; chain lightning and brief slow",7],["Bifröst Ascension",1.05,2.08,"#f1b8ff","nova","Rainbow beam · piercing pulses, chain damage, frost, burn, boss bonus",28]];
+const weapons=[["Longbow",0.33,1,"#ffe4a5","arrow","Balanced arrow volley",0],["Legion Spear",0.54,1.06,"#c7eaff","pierce","Pierces two additional groups in a line",2],["Iron Cannon",0.88,1.18,"#ffd166","cannon","Heavy shells blast up to four groups",11],["P226",0.34,1.22,"#ffe5a5","bullet","Precision sidearm; front-target and boss bonus",12],["M4 Carbine",0.17,1.34,"#ffedb5","rifle","Fast sustained single-target fire",17],["M82 Barrett",0.78,1.4,"#ffe7b0","heavybullet","Pierces four rear groups; high boss damage",21],["M134 Minigun",0.09,1.48,"#ffc87c","machine","Rotary barrage; suppresses nearby groups",22],["M79 Thumper",0.78,1.5,"#ffba78","grenade","Wide explosive crowd clear",23],["FGM-148 Javelin",1.05,1.55,"#fff1a6","missile","Heavy blast across seven groups; high boss damage",25],["Hyperion",0.62,1.59,"#8beeff","rail","High-energy slug pierces five distant rear groups",29],["Prometheus",0.76,1.63,"#70ffbd","plasma","Plasma blasts leave damaging energy fields",26],["Helios",0.13,1.67,"#ff5469","laser","Rapid beam pierces five rear groups",27],["Skadi's Wrath",0.34,1.72,"#80e8ff","ice","Divine frost slows up to five groups",5],["Surtr's Inferno",0.46,1.77,"#ff773c","fire","Divine flame burns up to five groups",4],["Mjölnir",0.52,1.84,"#b9dfff","chain","Thunder arcs across six groups and slows them",7],["Bifröst Ascension",1.05,2.08,"#f1b8ff","nova","Rainbow beam · piercing pulses, chain damage, frost, burn, boss bonus",28]];
 const ERAS=[[0,"MEDIEVAL AGE"],[3,"AGE OF FIREARMS"],[6,"MODERN WARFARE"],[9,"FUTURE WARFARE"],[12,"DIVINE AGE"],[15,"ULTIMATE"]];
 const eraFor=i=>ERAS.filter(e=>e[0]<=i).at(-1)[1];
 const STEPS_PER_WEAPON=3;
@@ -389,7 +389,7 @@ function waveTick(dt){if(wavePhase==='attack'){waveClock+=dt;spawnScheduled();if
 function checkWaveEnd(){if(army<=0||wavePhase!=='cleanup'||enemies.length)return;let d=diff();wavePhase='recovery';recoveryTotal=restLeft=Math.max(d.rest*.62,d.rest-.15*(wave-1));let lost=Math.max(0,waveStartArmy-army),rally=waveBreaches>0&&rallyCooldown===0&&lost>=Math.max(4,waveStartArmy*.20)?Math.min(Math.floor(lost*.15),Math.ceil(d.army*.25)):0;if(rally>0){army+=rally;rallyCooldown=4;peak=Math.max(peak,army);fx(0,0,.7,'+'+rally+' RALLY','#a7f4c5')}else rallyCooldown=Math.max(0,rallyCooldown-1);waveThreat=waveBreaches?Math.max(.94,waveThreat-.025):Math.min(1.08,waveThreat+.015);score+=wave*20;say((waveBreaches?'REGROUP':'WAVE CLEARED')+' · '+Math.ceil(restLeft)+'s RECOVERY')}
 function dps(){return (6+Math.pow(army,.52)*2.6)*Math.pow(1+.135*(level-1),.79);}
 function defeat(o){if(o.dead)return;o.dead=true;kills+=o.boss?20:Math.ceil(o.max/8);score+=o.max*(o.boss?5:2);fx(0,o.z,.8,o.boss?'BOSS DOWN':'+'+fmt(o.max*2),'#ffd4a0');if(o.boss)say('BOSS DEFEATED!')}
-function hit(o,damage,kind){if(o.dead)return;let before=o.side?0:visibleCount(o);o.hp-=damage;if(!o.side){if(kind==='ice')o.slow=2.1;if(kind==='nova'){o.slow=Math.max(o.slow||0,2.8);o.burn=Math.max(o.burn||0,2.8);o.burnDps=Math.max(o.burnDps||0,damage*.30);o.burnKind='nova';}if(kind==='machine'&&!o.boss)o.slow=Math.max(o.slow||0,.20);if(kind==='chain')o.slow=Math.max(o.slow||0,o.boss?.25:.75);if(kind==='fire'){o.burn=3.0;o.burnDps=Math.max(o.burnDps||0,damage*.50);o.burnKind='fire'}enemyCasualties(o,before,kind);if(o.hp<=0)defeat(o)}}
+function hit(o,damage,kind){if(o.dead)return;let before=o.side?0:visibleCount(o);o.hp-=damage;if(!o.side){if(kind==='ice')o.slow=Math.max(o.slow||0,2.4);if(kind==='nova'){o.slow=Math.max(o.slow||0,2.8);o.burn=Math.max(o.burn||0,2.8);o.burnDps=Math.max(o.burnDps||0,damage*.30);o.burnKind='nova';}if(kind==='machine'&&!o.boss)o.slow=Math.max(o.slow||0,.26);if(kind==='chain')o.slow=Math.max(o.slow||0,o.boss?.32:.90);if(kind==='fire'){o.burn=3.2;o.burnDps=Math.max(o.burnDps||0,damage*.58);o.burnKind='fire'}enemyCasualties(o,before,kind);if(o.hp<=0)defeat(o)}}
 function shoot(target,active){let w=weapon(),kind=w[4],damage=dps()*w[1]*(w[2]+.16*Math.log2(cycle())),fromX=aim*3.85;recoil=1;combatSfx(kind);pushWeaponFX(kind,fromX,-1.2,.85,'launch',w[3]);let dest={x:target?target.x:fromX,z:target?target.z:active?7:30,y:target?(target.side?target.y+.42:.65):.35};let duration=kind==='missile'?.85:kind==='rocket'?.5:kind==='grenade'?.62:kind==='nova'?.90:kind==='plasma'?.4:kind==='rail'?.18:kind==='storm'?.18:['bullet','burst','rifle','pellet','machine','heavybullet'].includes(kind)?.16:kind==='mortar'?.78:kind==='cannon'?.42:kind==='laser'||kind==='chain'?.14:kind==='pierce'?.36:kind==='fire'||kind==='ice'?.40:.30;shots.push({fromX,...dest,age:0,duration,c:w[3],kind,tier:selected,target,damage,active,pulses:0,links:[]});}
 function bifrostPulse(q){
  let target=q.target;
@@ -404,17 +404,18 @@ function bifrostPulse(q){
  for(let o of targets){let dist=Math.abs(o.z-target.z),factor=o===target?1:dist<=4?.72:dist<=10?.55:.38;hit(o,damage*factor*(o.boss?1.85:1),'nova');}
  if(q.pulses===1){fx(target.x,target.z,.8,'','#ffe9ff');pushWeaponFX('nova',target.x,target.z,.8,'impact','#fff2ff');}
 }
-const splashProfiles={pierce:[2,15,.65],heavybullet:[3,19,.68],rail:[4,23,.76],plasma:[3,7,.52],chain:[4,13,.52],laser:[4,21,.68],cannon:[3,10,.77],machine:[3,5,.28],grenade:[4,8,.57],rocket:[4,9,.60],missile:[5,13,.68],ice:[3,7,.44],fire:[3,7,.48]};
+const splashProfiles={"pierce":[2,15,0.65],"heavybullet":[4,21,0.7],"rail":[5,24,0.8],"plasma":[4,8,0.56],"chain":[5,15,0.6],"laser":[5,24,0.78],"cannon":[3,10,0.77],"machine":[4,6,0.3],"grenade":[5,11,0.66],"rocket":[4,10,0.62],"missile":[6,15,0.74],"ice":[4,9,0.48],"fire":[4,9,0.55]};
+function enemyDamageBonus(kind,o,primary=false){if(kind==='bullet'&&primary)return o.boss?1.22:1.08;if(!o.boss)return 1;return kind==='heavybullet'?1.90:kind==='missile'?2.15:kind==='rail'?1.55:1;}
 function resolveShot(q){
  let {target,damage,kind,active}=q;if(!target||q.visualOnly||target.side&&(target.dead||target.hp<=0))return;
  let w=weapons[q.tier],base=damage,live=!target.dead&&!target.breached&&target.hp>0,impactZ=live?target.z:q.z;
  pushWeaponFX(kind,q.x,impactZ,q.y??.65,'impact',w[3]);
- if(live){if(!target.side){if(kind==='heavybullet'&&target.boss)damage*=1.70;if(kind==='missile'&&target.boss)damage*=2.05;if(kind==='rail'&&target.boss)damage*=1.45;if(kind==='pellet')damage*=.80+.55*(1-clamp(target.z/27,0,1));}hit(target,damage,kind);}
+ if(live){if(!target.side){damage*=enemyDamageBonus(kind,target,true);if(kind==='pellet')damage*=.80+.55*(1-clamp(target.z/27,0,1));}hit(target,damage,kind);}
  if(target.side){if(['cannon','grenade','rocket','missile','plasma','ice','fire'].includes(kind))combatSfx(kind+'Impact');if(target.hp<=0){combatSfx(target.side<0?'crateArmory':'crateRecruits');pushWeaponFX('crate',target.x,target.z,target.y+.4,'impact',target.side<0?'#ffd387':'#9df3c2');if(active<0){upgradeWeapon();score+=30;fx(target.x,target.z,.9,'WEAPON LV '+level,'#ffd387')}else{let gain=target.reward;army+=gain;peak=Math.max(peak,army);score+=gain*4;fx(target.x,target.z,.9,'+'+gain+' TROOPS','#9df3c2')}advanceQueue(target)}return;}
  const profile=splashProfiles[kind],directional=['pierce','heavybullet','rail','laser'].includes(kind);
  if(profile){let [limit,radius,ratio]=profile;let others=enemies.filter(o=>o!==target&&!o.dead&&!o.breached&&o.hp>0&&Math.abs(o.z-impactZ)<=radius&&(!directional||o.z>impactZ)).sort((a,b)=>Math.abs(a.z-impactZ)-Math.abs(b.z-impactZ)).slice(0,limit);
- others.forEach((o,i)=>{let d=Math.abs(o.z-impactZ),factor=directional?ratio*Math.pow(.77,i):ratio*(1-.45*d/radius),bonus=kind==='heavybullet'&&o.boss?1.70:kind==='missile'&&o.boss?2.05:kind==='rail'&&o.boss?1.45:1;hit(o,base*factor*bonus,kind);if(['chain','heavybullet','missile','rail','laser'].includes(kind))shots.push({fromX:target.x,fromZ:impactZ,x:o.x,z:o.z,y:.65,age:0,duration:.22,c:w[3],kind:kind==='chain'?'chain':'trace',tier:q.tier,visualOnly:true});});}
- if(kind==='plasma'){plasmaFields.push({z:impactZ,radius:4.5,life:2.2,dps:base*.20});if(plasmaFields.length>8)plasmaFields.shift();}
+ others.forEach((o,i)=>{let d=Math.abs(o.z-impactZ),factor=directional?ratio*Math.pow(.77,i):ratio*(1-.45*d/radius),bonus=enemyDamageBonus(kind,o);hit(o,base*factor*bonus,kind);if(['chain','heavybullet','missile','rail','laser'].includes(kind))shots.push({fromX:target.x,fromZ:impactZ,x:o.x,z:o.z,y:.65,age:0,duration:.22,c:w[3],kind:kind==='chain'?'chain':'trace',tier:q.tier,visualOnly:true});});}
+ if(kind==='plasma'){plasmaFields.push({z:impactZ,radius:4.8,life:2.5,dps:base*.24});if(plasmaFields.length>8)plasmaFields.shift();}
  if(['cannon','grenade','fire','rocket','missile','plasma','ice'].includes(kind)){fx(0,impactZ,.5,'',w[3]);combatSfx(kind+'Impact');}
 }
 function update(dt){elapsed+=dt;tickPlasma(dt);let prev=aim;aim+=(desired-aim)*Math.min(1,dt*11);moveSpeed+=(clamp(Math.abs(aim-prev)/Math.max(dt,.001)/3,0,1)-moveSpeed)*Math.min(1,dt*13);recoil=Math.max(0,recoil-dt*5);score+=dt*2;waveTick(dt);
@@ -522,7 +523,7 @@ const sceneCanvas=document.createElement('canvas');sceneCanvas.id='scene3d';cv.b
 const gl=sceneCanvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'high-performance'});let real3D=false;
 if(gl){try{
 const vs=`attribute vec3 aPos,aNormal,aColor;attribute vec4 iPos;attribute vec2 iRot;uniform vec3 eye,forward,up;uniform vec2 focal;varying vec3 color;varying float depth;void main(){vec3 p=aPos*iPos.w;vec3 q=vec3(p.x*iRot.x+p.z*iRot.y,p.y,-p.x*iRot.y+p.z*iRot.x)+iPos.xyz;vec3 n=normalize(vec3(aNormal.x*iRot.x+aNormal.z*iRot.y,aNormal.y,-aNormal.x*iRot.y+aNormal.z*iRot.x));vec3 d=q-eye;depth=dot(d,forward);float light=.65+.35*max(0.,dot(n,normalize(vec3(-.55,.85,-.45))));color=aColor*light;gl_Position=vec4(d.x*focal.x,dot(d,up)*focal.y,1.0015*depth-0.6,depth);}`;
-const fs=`precision mediump float;varying vec3 color;varying float depth;void main(){float fog=smoothstep(48.,85.,depth)*.60+smoothstep(85.,230.,depth)*.28;gl_FragColor=vec4(mix(color,vec3(.62,.69,.71),fog),1.);}`;
+const fs=`precision mediump float;varying vec3 color;varying float depth;void main(){float fog=smoothstep(52.,112.,depth)*.43+smoothstep(112.,260.,depth)*.43;gl_FragColor=vec4(mix(color,vec3(.62,.69,.71),fog),1.);}`;
 function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}let pr=gl.createProgram();gl.attachShader(pr,shader(gl.VERTEX_SHADER,vs));gl.attachShader(pr,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));gl.useProgram(pr);let loc={};for(let n of ['aPos','aNormal','aColor','iPos','iRot'])loc[n]=gl.getAttribLocation(pr,n);let un={};for(let n of ['eye','forward','up','focal'])un[n]=gl.getUniformLocation(pr,n);const ext=gl.getExtension('ANGLE_instanced_arrays'),instBuf=gl.createBuffer();gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0);
 const C=h=>[parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255];const norm=(a)=>{let d=Math.hypot(...a)||1;return a.map(v=>v/d)};const sub=(a,b)=>a.map((v,i)=>v-b[i]);const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 class Mesh{constructor(){this.v=[]}tri(a,b,c,col,n){n=n||norm(cross(sub(b,a),sub(c,a)));let rgb=typeof col==='string'?C(col):col;for(let p of [a,b,c])this.v.push(...p,...n,...rgb)}quad(a,b,c,d,col,n){this.tri(a,b,c,col,n);this.tri(a,c,d,col,n)}box(x,y,z,w,h,d,col){let a=x-w/2,b=x+w/2,l=y-h/2,u=y+h/2,f=z-d/2,g=z+d/2;let p=[[a,l,f],[b,l,f],[b,u,f],[a,u,f],[a,l,g],[b,l,g],[b,u,g],[a,u,g]];for(let [i,j,k,m,n] of [[0,3,2,1,[0,0,-1]],[4,5,6,7,[0,0,1]],[0,4,7,3,[-1,0,0]],[1,2,6,5,[1,0,0]],[3,7,6,2,[0,1,0]],[0,1,5,4,[0,-1,0]]])this.quad(p[i],p[j],p[k],p[m],col,n)}cyl(x,y,z,r1,r2,h,col,n=12){for(let i=0;i<n;i++){let a=i*2*Math.PI/n,b=(i+1)*2*Math.PI/n,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),l=y-h/2,u=y+h/2,p=[x+r1*ca,l,z+r1*sa],q=[x+r1*cb,l,z+r1*sb],r=[x+r2*cb,u,z+r2*sb],s=[x+r2*ca,u,z+r2*sa];this.quad(p,q,r,s,col,norm([ca+cb,(r1-r2)/h,sa+sb]));this.tri([x,u,z],s,r,col,[0,1,0]);this.tri([x,l,z],q,p,col,[0,-1,0])}}sphere(x,y,z,rx,ry,rz,col,n=10,m=5){for(let j=0;j<m;j++){let a=-Math.PI/2+j*Math.PI/m,b=a+Math.PI/m;for(let i=0;i<n;i++){let c=i*Math.PI*2/n,d=c+Math.PI*2/n;const p=(t,s)=>[x+rx*Math.cos(t)*Math.cos(s),y+ry*Math.sin(t),z+rz*Math.cos(t)*Math.sin(s)];let mid=(a+b)/2,az=(c+d)/2;this.quad(p(a,c),p(a,d),p(b,d),p(b,c),col,norm([Math.cos(mid)*Math.cos(az),Math.sin(mid),Math.cos(mid)*Math.sin(az)]))}}}beam(a,b,w,col){let v=sub(b,a),n=norm(v),u=norm(cross(n,Math.abs(n[1])>.95?[1,0,0]:[0,1,0])),t=norm(cross(n,u));let pts=[];for(let p of [a,b])for(let [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]])pts.push(p.map((q,k)=>q+w/2*(i*u[k]+j*t[k])));for(let i=0;i<4;i++){let j=(i+1)%4;this.quad(pts[i],pts[j],pts[j+4],pts[i+4],col)}this.quad(...pts.slice(0,4),col);this.quad(...pts.slice(4),col)}finish(){let buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(this.v),gl.STATIC_DRAW);return{buf,n:this.v.length/9}}}
@@ -530,36 +531,42 @@ function renderMesh(mesh,instances){if(!instances.length)return;gl.bindBuffer(gl
 let env=new Mesh(),seed=127;function rr(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}const stone=['d5cbb8','d3c9b6','d1c7b4','d7cdbb','d4cab8'];
 // Village outskirts: the illustrated distant landscape sits behind the real 3D bridge.
 // Low-poly timber buildings and grassy rock terraces along the middle distance.
-function longhouse(x,z,w,d,h){let y=-1.6;env.box(x,y-.38,z,w+.32,.76,d+.32,'716957');env.box(x,y+h/2,z,w,h,d,'766448');let l=x-w*.58,r=x+w*.58,f=z-d*.56,g=z+d*.56,e=y+h,peak=e+h*.88;env.quad([l,e,f],[x,peak,f],[x,peak,g],[l,e,g],'444745');env.quad([x,peak,f],[r,e,f],[r,e,g],[x,peak,g],'303a3b');env.tri([l,e,f],[r,e,f],[x,peak,f],'78694e');env.beam([l,e,f],[x,peak,f],.10,'b29b72');env.beam([x,peak,f],[r,e,f],.10,'b29b72');env.beam([x,peak,f-.15],[x,peak,g+.15],.13,'5e4b33');env.box(x,y+h*.37,f-.015,w*.23,h*.74,.11,'352e27');for(let i=0;i<5;i++){let xx=x-w*.4+i*w*.2;env.box(xx,y+h/2,f-.025,.07,h,.07,'4b3d2e')}for(let i=1;i<7;i++){let t=i/7;env.beam([x+(r-x)*t,peak+(e-peak)*t,f],[x+(r-x)*t,peak+(e-peak)*t,g],.045,'59615a')}}
+function longhouse(x,z,w,d,h){const ax=Math.abs(x),ys=[];for(let dx of [-w/2,0,w/2])for(let dz of [-d/2,0,d/2])ys.push(terrainY(ax+dx,z+dz));let y=Math.max(...ys)+.06,base=Math.min(...ys)-.20;env.box(x,(y+base)/2,z,w+.12,y-base,d+.12,'716957');env.box(x,y+h/2,z,w,h,d,'766448');let l=x-w*.58,r=x+w*.58,f=z-d*.56,g=z+d*.56,e=y+h,peak=e+h*.88;env.quad([l,e,f],[x,peak,f],[x,peak,g],[l,e,g],'444745');env.quad([x,peak,f],[r,e,f],[r,e,g],[x,peak,g],'303a3b');env.tri([l,e,f],[r,e,f],[x,peak,f],'78694e');env.beam([l,e,f],[x,peak,f],.10,'b29b72');env.beam([x,peak,f],[r,e,f],.10,'b29b72');env.beam([x,peak,f-.15],[x,peak,g+.15],.13,'5e4b33');env.box(x,y+h*.37,f-.015,w*.23,h*.74,.11,'352e27');for(let i=0;i<5;i++){let xx=x-w*.4+i*w*.2;env.box(xx,y+h/2,f-.025,.07,h,.07,'4b3d2e')}for(let i=1;i<7;i++){let t=i/7;env.beam([x+(r-x)*t,peak+(e-peak)*t,f],[x+(r-x)*t,peak+(e-peak)*t,g],.045,'59615a')}}
 // Continuous contoured hillside, rather than isolated flat rectangular platforms.
-const hillsideZ=[WORLD_NEAR,-16,-10,-4,2,7,10,13,16,20,24,28,32,36,40,45,51,58,66,78,94,116,148,190,240,280,WORLD_FAR+10],hillsideX=[0,3.15,4.7,6,8,10,12,14,17,21,26,34,45,60,80,110,145,180];
+// Connected valley mesh: low road shoulders, grounded village, forested ridges and alpine peaks.
+const hillsideZ=[WORLD_NEAR,-19,-16,-12,-8,-4,0,4,7,10,13,16,20,24,28,32,36,40,45,51,58,66,78,94,116,148,190,240,280,WORLD_FAR+10],
+hillsideX=[0,3,4.5,6.2,7.5,9.5,11.5,14,17,21,26,32,40,52,68,90,120,150,180];
 function villageGround(x,z){
- const inner=-1.82-.25*Math.cos(z*.25),edge=Math.min(1,Math.max(0,(x-11)/22)),near=Math.min(1,Math.max(0,(16-z)/20)),far=Math.min(1,Math.max(0,(z-44)/40));
- return inner-Math.pow(edge,1.25)*3.8-near*near*1.4-far*far*2.5+(x>12?.32*Math.sin(x*.8+z*.32):0);
+ const shoulder=-2.0-.20*Math.cos(z*.24),edge=clamp((x-10.8)/9,0,1),outer=clamp((x-26)/18,0,1);
+ const ridge=edge*(1-.72*outer)*(6.4+2.0*Math.sin(z*.17)+1.4*Math.cos(z*.37+x*.24));
+ const front=clamp((15-z)/12,0,1)*clamp((x-6.6)/5,0,1)*(2.2+1.2*Math.cos(z*.32+x*.3));
+ const alpine=clamp((x-16)/15,0,1)*clamp((z-38)/25,0,1)*(10+8*Math.pow(.5+.5*Math.sin(z*.095+x*.16),3));
+ const relief=(ridge+front+alpine)*(.9+.1*Math.cos(x*.43));
+ return shoulder+relief-2.1*outer;
 }
+// Same diagonal interpolation as the rendered terrain triangles; props never float above the mesh.
+function terrainY(x,z){x=Math.abs(x);let j=0,i=0;while(j<hillsideX.length-2&&x>hillsideX[j+1])j++;while(i<hillsideZ.length-2&&z>hillsideZ[i+1])i++;let a=hillsideX[j],b=hillsideX[j+1],d=hillsideZ[i],e=hillsideZ[i+1],u=clamp((x-a)/(b-a),0,1),v=clamp((z-d)/(e-d),0,1),A=villageGround(a,d),B=villageGround(b,d),D=villageGround(a,e),E=villageGround(b,e);return v>=u?A+(D-A)*v+(E-D)*u:A+(B-A)*u+(E-B)*v;}
 for(let side of [-1,1]){
- const palette=['71804d','75834f','6e7e4b','788650','6a7948','72814e'];
+ const palette=['657b45','6b8249','70864d','607741','74864e','667c46'],rock=['777c76','85877d','92958b','737b75'],snow=['e1e5de','cdd8d7','f1f1e8'];
  for(let i=0;i<hillsideZ.length-1;i++)for(let j=0;j<hillsideX.length-1;j++){
-  const z=hillsideZ[i],zz=hillsideZ[i+1],x=hillsideX[j],xx=hillsideX[j+1],p=(a,b)=>[side*a,villageGround(a,b),b];
-  const a=p(x,z),b=p(xx,z),d=p(x,zz),e=p(xx,zz),col=palette[(i*5+j*3+(side===1?2:0))%palette.length];
-  env.tri(a,d,e,col,[0,1,0]);env.tri(a,e,b,col,[0,1,0]);
+  const z=hillsideZ[i],zz=hillsideZ[i+1],x=hillsideX[j],xx=hillsideX[j+1],p=(a,b)=>[side*a,villageGround(a,b),b],a=p(x,z),b=p(xx,z),d=p(x,zz),e=p(xx,zz),idx=i*5+j*3+(side===1?2:0),avg=(a[1]+b[1]+d[1]+e[1])/4;
+  const color=avg>10&&z>38?snow[idx%snow.length]:avg>5?rock[idx%rock.length]:palette[idx%palette.length];
+  // Order each triangle so its calculated normal points upward on both sides.
+  if(side>0){env.tri(a,d,e,color);env.tri(a,e,b,color)}else{env.tri(a,e,d,color);env.tri(a,b,e,color)}
  }
  for(let i=0;i<4;i++){
   const z=18+i*8,x=side*(7.1+(i%2)*1.7);
   longhouse(x,z,3.5,4.6,2.0);
-  for(let j=0;j<5;j++){
-   const ax=5.1+rr()*7,az=z-3.5+rr()*7;
-   if(Math.abs(ax-Math.abs(x))<2.25&&Math.abs(az-z)<2.7)continue;
-   const gy=villageGround(ax,az);
-   env.sphere(side*ax,gy+.13,az,.32+rr()*.5,.27+rr()*.25,.35+rr()*.5,'7e826b',6,3);
-  }
+  for(let j=0;j<5;j++){const ax=5.1+rr()*7,az=z-3.5+rr()*7;if(Math.abs(ax-Math.abs(x))<2.25&&Math.abs(az-z)<2.7)continue;const gy=terrainY(ax,az);env.sphere(side*ax,gy+.11,az,.32+rr()*.5,.27+rr()*.25,.35+rr()*.5,'7e826b',6,3)}
  }
- // Small trees and rock clusters blend the village into the illustrated distant slopes.
- for(let i=0;i<24;i++){
-  const ax=12.3+rr()*10,az=13+rr()*45,gy=villageGround(ax,az),h=1.1+rr()*1.5,xx=side*ax;
-  env.cyl(xx,gy+h*.22,az,.09,.06,h*.44,'68563d',5);
-  env.cyl(xx,gy+h*.60,az,h*.36,.025,h*.87,i%2?'536840':'617747',6);
-  env.cyl(xx,gy+h*.98,az,h*.26,.02,h*.68,i%2?'667b47':'586e42',6);
+ // Forest and rocks from the foreground to the distant ridge; leave the road and tower footprints clear.
+ for(let i=0;i<85;i++){
+  const az=-17+rr()*83,ax=(az<8?8.0:11.5)+rr()*(az<8?13:17),gy=terrainY(ax,az),h=1.15+rr()*2.1,xx=side*ax;
+  if(gy>8)continue;
+  if(i%5===0){env.sphere(xx,gy+.18,az,.65+rr()*.55,.55+rr()*.55,.65+rr()*.45,'868b7f',6,3);continue}
+  env.cyl(xx,gy+h*.21,az,.10,.07,h*.42,'68563d',5);
+  env.cyl(xx,gy+h*.60,az,h*.36,.025,h*.87,i%2?'47643c':'587343',6);
+  env.cyl(xx,gy+h*.98,az,h*.26,.02,h*.68,i%2?'587b45':'4c6b40',6);
  }
 }
 // Wide stationary arena opens into the narrow enemy bridge.
