@@ -131,7 +131,7 @@ function casualtyVoice(k){
 // with separate launch/impact envelopes, transient, body, and environmental tail.
 const foleySpecs={
  arrow:[.16,.13],pierce:[.30,.19],bullet:[.32,.68],rifle:[.26,.76],heavybullet:[.58,.94],machine:[.19,.56],pellet:[.37,.78],
- cannon:[.62,.88],rocket:[.46,.47],grenade:[.19,.42],grenadeImpact:[.64,.79],missile:[.76,.56],cannonImpact:[.76,.93],rocketImpact:[.86,.97],missileImpact:[1.05,1],plasmaImpact:[.55,.62],rail:[.27,.64],plasma:[.40,.59],laser:[.135,.38],ice:[.54,.56],iceImpact:[.53,.48],fire:[.64,.58],fireImpact:[.56,.54],chain:[.85,.86],nova:[.64,.85],crateArmory:[.43,.67],crateRecruits:[.43,.67]
+ cannon:[.62,.88],rocket:[.46,.47],grenade:[.19,.42],grenadeImpact:[.64,.79],missile:[.76,.56],cannonImpact:[.76,.93],rocketImpact:[.86,.97],missileImpact:[1.05,1],plasmaImpact:[.55,.62],rail:[.27,.64],plasma:[.40,.59],laser:[.135,.38],ice:[.54,.56],iceImpact:[.53,.48],fire:[.64,.58],fireImpact:[.56,.54],chain:[.85,.86],nova:[1.0,.94],crateArmory:[.43,.67],crateRecruits:[.43,.67]
 };
 let foleyCache=new Map(),foleyCounter=0,novaVoice=null;
 function buildFoley(k,variant=0,rate=24000){
@@ -182,13 +182,24 @@ function buildFoley(k,variant=0,rate=24000){
    x=crackle+thunder+electric*.95+hiss*.18*E(t-.042,.18);
   }
   else if(k==='nova'){
-   // Single flash then a broad soft pressure wave: no sustained chord and no overlapping tail.
-   phase+=2*Math.PI*(2800*Math.exp(-t*31)+320)/rate;p2+=2*Math.PI*(240*Math.exp(-Math.max(0,t-.045)*13)+42)/rate;
-   const flash=(Math.sin(phase)*.40+hiss*.51+crack*.24)*smoothstep(t/.004)*E(t,.030);
-   const surge=smoothstep((t-.027)/.034)*E(t-.027,.095);
-   const boom=(rumble*.72+thud*.63+Math.sin(p2)*.28)*surge;
-   const airwash=(grain*.49+hiss*.20)*smoothstep((t-.045)/.028)*E(t-.045,.102);
-   x=flash+boom+airwash;
+   // Bifrost Ascension: ascending prismatic energy, white-hot flash, massive pressure wave,
+   // four synchronized pulse accents and a short harmonic cathedral-like afterglow.
+   const u=t-.080,pitch=1+variant*.013;
+   const charge=smoothstep(t/.018)*Math.pow(Math.max(0,1-t/.087),.25)*(t<.087?1:0);
+   phase+=2*Math.PI*pitch*(u<0?460+3650*Math.pow(t/.080,1.8):4800*Math.exp(-u*22)+380)/rate;
+   p2+=2*Math.PI*(u<0?140:185*Math.exp(-u*16)+42)/rate;
+   const rise=(Math.sin(phase+.55*Math.sin(phase*.47))*.38+hiss*.47+grain*.18)*charge;
+   const flash=(Math.sin(phase)*.56+white*.37+hiss*.62+crack*.27)*smoothstep(u/.0025)*E(u,.052);
+   const surge=smoothstep(u/.018)*E(u,.225);
+   const boom=(Math.sin(p2)*.71+rumble*.93+thud*.55+slow*3.2)*surge;
+   const rush=(grain*.60+hiss*.36+rumble*.28)*smoothstep((u-.014)/.04)*E(u-.014,.20);
+   let bells=0,pulses=0;
+   for(let j=0;j<7;j++){const a=u-.017-j*.012,f=[196,293.665,392,493.883,587.33,783.99,1174.66][j]*pitch;
+    if(a>=0)bells+=(Math.sin(2*Math.PI*f*a)+.28*Math.sin(2*Math.PI*f*2.01*a))*smoothstep(a/.019)*E(a,.19+j*.018)*(.14-j*.009)*(1+.13*Math.sin(2*Math.PI*(3+j*.47)*a));
+   }
+   for(let j=0;j<4;j++){const a=t-(.10+j*.20);if(a>=0)pulses+=(Math.sin(2*Math.PI*(94-j*8)*a)*.17+thud*.25+hiss*.18)*smoothstep(a/.007)*E(a,.055)*(1-j*.13);}
+   const echo=(grain*.20+rumble*.30)*E(u-.18,.14)+(hiss*.10+thud*.15)*E(u-.35,.13);
+   x=rise+flash+boom+rush+bells+pulses+echo;
   }
   else if(k==='crateArmory'||k==='crateRecruits'){
    const split=(white*.65+crack*.82)*E(t,.011)+(thud*.75+rumble*.24)*E(t,.047);const splinter=(hiss*.48+grain*.32)*(E(t-.028,.022)+.65*E(t-.062,.024));const ring=k==='crateArmory'?740:560;phase+=2*Math.PI*ring/rate;p2+=2*Math.PI*(k==='crateArmory'?1110:840)/rate;const reward=(Math.sin(phase)*.19*E(t-.105,.067)+Math.sin(p2)*.15*E(t-.17,.06));x=split+splinter+reward;
@@ -515,8 +526,38 @@ function renderMesh(mesh,instances){if(!instances.length)return;gl.bindBuffer(gl
 let env=new Mesh(),seed=127;function rr(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}const stone=['d5cbb8','d3c9b6','d1c7b4','d7cdbb','d4cab8'];
 // Village outskirts: the illustrated distant landscape sits behind the real 3D bridge.
 // Low-poly timber buildings and grassy rock terraces along the middle distance.
-function longhouse(x,z,w,d,h){let y=-1.6;env.box(x,y-.22,z,w+1,.44,d+1,'687745');env.box(x,y+h/2,z,w,h,d,'766448');let l=x-w*.58,r=x+w*.58,f=z-d*.56,g=z+d*.56,e=y+h,peak=e+h*.88;env.quad([l,e,f],[x,peak,f],[x,peak,g],[l,e,g],'444745');env.quad([x,peak,f],[r,e,f],[r,e,g],[x,peak,g],'303a3b');env.tri([l,e,f],[r,e,f],[x,peak,f],'78694e');env.beam([l,e,f],[x,peak,f],.10,'b29b72');env.beam([x,peak,f],[r,e,f],.10,'b29b72');env.beam([x,peak,f-.15],[x,peak,g+.15],.13,'5e4b33');env.box(x,y+h*.37,f-.015,w*.23,h*.74,.11,'352e27');for(let i=0;i<5;i++){let xx=x-w*.4+i*w*.2;env.box(xx,y+h/2,f-.025,.07,h,.07,'4b3d2e')}for(let i=1;i<7;i++){let t=i/7;env.beam([x+(r-x)*t,peak+(e-peak)*t,f],[x+(r-x)*t,peak+(e-peak)*t,g],.045,'59615a')}}
-for(let side of [-1,1])for(let i=0;i<4;i++){let z=18+i*8,x=side*(7.1+(i%2)*1.7);longhouse(x,z,3.5,4.6,2.0);env.box(side*9,-2.0,z,9,.6,7.6,'75834f');for(let j=0;j<4;j++){let xx=side*(5.5+rr()*5),zz=z-3+rr()*6;env.sphere(xx,-1.55,zz,.4+rr()*.5,.35+rr()*.3,.45+rr()*.5,'7e826b',6,3)}}
+function longhouse(x,z,w,d,h){let y=-1.6;env.box(x,y-.38,z,w+.32,.76,d+.32,'716957');env.box(x,y+h/2,z,w,h,d,'766448');let l=x-w*.58,r=x+w*.58,f=z-d*.56,g=z+d*.56,e=y+h,peak=e+h*.88;env.quad([l,e,f],[x,peak,f],[x,peak,g],[l,e,g],'444745');env.quad([x,peak,f],[r,e,f],[r,e,g],[x,peak,g],'303a3b');env.tri([l,e,f],[r,e,f],[x,peak,f],'78694e');env.beam([l,e,f],[x,peak,f],.10,'b29b72');env.beam([x,peak,f],[r,e,f],.10,'b29b72');env.beam([x,peak,f-.15],[x,peak,g+.15],.13,'5e4b33');env.box(x,y+h*.37,f-.015,w*.23,h*.74,.11,'352e27');for(let i=0;i<5;i++){let xx=x-w*.4+i*w*.2;env.box(xx,y+h/2,f-.025,.07,h,.07,'4b3d2e')}for(let i=1;i<7;i++){let t=i/7;env.beam([x+(r-x)*t,peak+(e-peak)*t,f],[x+(r-x)*t,peak+(e-peak)*t,g],.045,'59615a')}}
+// Continuous contoured hillside, rather than isolated flat rectangular platforms.
+const hillsideZ=[10,13,16,20,24,28,32,36,40,45,51,58,66],hillsideX=[3.15,4.7,6,8,10,12,14,17,21,26];
+function villageGround(x,z){
+ const inner=-1.82-.25*Math.cos(z*.25),edge=Math.max(0,(x-11)/15),near=Math.max(0,(16-z)/6),far=Math.max(0,(z-44)/22);
+ return inner-Math.pow(edge,1.25)*5.5-near*near*6.2-far*far*3.4+(x>12?.32*Math.sin(x*.8+z*.32):0);
+}
+for(let side of [-1,1]){
+ const palette=['71804d','75834f','6e7e4b','788650','6a7948','72814e'];
+ for(let i=0;i<hillsideZ.length-1;i++)for(let j=0;j<hillsideX.length-1;j++){
+  const z=hillsideZ[i],zz=hillsideZ[i+1],x=hillsideX[j],xx=hillsideX[j+1],p=(a,b)=>[side*a,villageGround(a,b),b];
+  const a=p(x,z),b=p(xx,z),d=p(x,zz),e=p(xx,zz),col=palette[(i*5+j*3+(side===1?2:0))%palette.length];
+  env.tri(a,d,e,col,[0,1,0]);env.tri(a,e,b,col,[0,1,0]);
+ }
+ for(let i=0;i<4;i++){
+  const z=18+i*8,x=side*(7.1+(i%2)*1.7);
+  longhouse(x,z,3.5,4.6,2.0);
+  for(let j=0;j<5;j++){
+   const ax=5.1+rr()*7,az=z-3.5+rr()*7;
+   if(Math.abs(ax-Math.abs(x))<2.25&&Math.abs(az-z)<2.7)continue;
+   const gy=villageGround(ax,az);
+   env.sphere(side*ax,gy+.13,az,.32+rr()*.5,.27+rr()*.25,.35+rr()*.5,'7e826b',6,3);
+  }
+ }
+ // Small trees and rock clusters blend the village into the illustrated distant slopes.
+ for(let i=0;i<24;i++){
+  const ax=12.3+rr()*10,az=13+rr()*45,gy=villageGround(ax,az),h=1.1+rr()*1.5,xx=side*ax;
+  env.cyl(xx,gy+h*.22,az,.09,.06,h*.44,'68563d',5);
+  env.cyl(xx,gy+h*.60,az,h*.36,.025,h*.87,i%2?'536840':'617747',6);
+  env.cyl(xx,gy+h*.98,az,h*.26,.02,h*.68,i%2?'667b47':'586e42',6);
+ }
+}
 // Wide stationary arena opens into the narrow enemy bridge.
 for(let r=-12;r<35;r+=.84){let half=r<7?6.1:2.75;env.box(0,-.52,r,half*2,1,.84,'756f70');let n=Math.ceil(half*2/1.18),w=half*2/n;for(let j=0;j<n;j++)env.box(-half+w*(j+.5),-.035,r,w-.025,.13,.815,stone[Math.floor(rr()*stone.length)]);for(let side of [-1,1]){env.box(side*(half-.12),.20,r,.34,.49,.80,'8f8887');env.box(side*(half-.12),.48,r,.44,.15,.80,stone[Math.floor(rr()*stone.length)])}}
 for(let side of [-1,1]){env.cyl(side*TX,2.65,TZ,1.10,1.10,9.4,'a39c92',32);env.cyl(side*TX,-.92,TZ,1.65,1.24,2.8,'757578',24);let steps=300;for(let i=0;i<steps;i++){let t=i/steps,u=(i+1)/steps,a=pathPos(side,t*(QUEUE-1)),b=pathPos(side,u*(QUEUE-1));function edge(q,r){let ang=Math.atan2(q.z-TZ,q.x-side*TX);return[side*TX+r*Math.cos(ang),q.y-.06,TZ+r*Math.sin(ang)]}let A=edge(a,1.05),B=edge(a,2.03),C=edge(b,2.03),D=edge(b,1.05);env.quad(A,D,C,B,'c8c5ba',[0,1,0]);let aa=[...B],bb=[...C];aa[1]-=.19;bb[1]-=.19;env.quad(aa,B,C,bb,'555e69');env.beam(B.map((v,k)=>v+(k===1?.08:0)),C.map((v,k)=>v+(k===1?.08:0)),.14,'e0dbcb');}env.cyl(side*TX,7.72,TZ,1.14,1.14,.16,'c1b5a1',24);}
