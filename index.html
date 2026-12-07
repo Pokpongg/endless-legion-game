@@ -51,12 +51,12 @@ function upgradeWeapon(){let prev=weaponStep();level++;if(weaponStep()===prev)re
 let musicOn=true,musicStep=0;try{musicOn=localStorage.getItem('legionMusicV9')!=='off'}catch(e){}
 const soundtrack=$('soundtrack');try{soundtrack.volume=.40}catch(e){}let audioPending=false,audioBlocked=false,lastAudioAttempt=-Infinity,lastMediaTime=-1,lastMediaAdvance=0;
 
-let sfxOn=true,sfxCtx=null,sfxBus=null,sfxNoise=null,sfxLast={},sfxResume=null,sfxResumeAt=-Infinity,sfxTryAt=-Infinity,sfxClock=-1,sfxClockAt=0,sfxNeedsReset=false,audioAway=false;
+let sfxOn=true,sfxCtx=null,sfxBus=null,sfxNoise=null,sfxLast={},sfxResume=null,sfxResumeAt=-Infinity,sfxTryAt=-Infinity,sfxClock=-1,sfxClockAt=0,sfxDownSince=null,sfxNeedsReset=false,audioAway=false;
 try{sfxOn=localStorage.getItem('legionSfxV1')!=='off'}catch(e){}
 function audioSession(){try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}}
 function syncSfxGain(){if(sfxBus)sfxBus.gain.value=sfxOn&&!document.hidden&&!audioAway&&state==='playing'?.62:0}
 function resetSfx(){
- let old=sfxCtx;sfxCtx=null;sfxBus=null;sfxNoise=null;sfxResume=null;sfxResumeAt=-Infinity;sfxTryAt=-Infinity;sfxLast={};sfxClock=-1;sfxClockAt=performance.now();sfxNeedsReset=false;casualtyVoiceCount=0;foleyCache.clear();
+ let old=sfxCtx;sfxCtx=null;sfxBus=null;sfxNoise=null;sfxResume=null;sfxResumeAt=-Infinity;sfxTryAt=-Infinity;sfxLast={};sfxClock=-1;sfxClockAt=performance.now();sfxDownSince=null;sfxNeedsReset=false;casualtyVoiceCount=0;foleyCache.clear();
  if(old&&old.state!=='closed'){try{Promise.resolve(old.close()).catch(()=>{})}catch(e){}}
 }
 function unlockSfx(gesture=false){
@@ -68,7 +68,7 @@ function unlockSfx(gesture=false){
  sfxTryAt=now;
  try{
   audioSession();
-  if(!sfxCtx){let AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;sfxCtx=new AC();sfxBus=sfxCtx.createGain();let limiter=sfxCtx.createDynamicsCompressor();limiter.threshold.value=-15;limiter.knee.value=14;limiter.ratio.value=5;limiter.attack.value=.003;limiter.release.value=.15;sfxBus.connect(limiter);limiter.connect(sfxCtx.destination);foleyCache.clear();sfxNoise=sfxCtx.createBuffer(1,Math.ceil(sfxCtx.sampleRate*.55),sfxCtx.sampleRate);let data=sfxNoise.getChannelData(0),seed=78123;for(let i=0;i<data.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;data[i]=seed/2147483648-1}const ctx=sfxCtx;ctx.onstatechange=()=>{if(ctx!==sfxCtx)return;if(ctx.state==='running'){sfxNeedsReset=false;sfxClock=-1;sfxClockAt=performance.now();syncSfxGain()}else if(ctx.state==='closed'){sfxNeedsReset=true}};}
+  if(!sfxCtx){let AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;sfxCtx=new AC();sfxBus=sfxCtx.createGain();let limiter=sfxCtx.createDynamicsCompressor();limiter.threshold.value=-15;limiter.knee.value=14;limiter.ratio.value=5;limiter.attack.value=.003;limiter.release.value=.15;sfxBus.connect(limiter);limiter.connect(sfxCtx.destination);foleyCache.clear();sfxNoise=sfxCtx.createBuffer(1,Math.ceil(sfxCtx.sampleRate*.55),sfxCtx.sampleRate);let data=sfxNoise.getChannelData(0),seed=78123;for(let i=0;i<data.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;data[i]=seed/2147483648-1}const ctx=sfxCtx;ctx.onstatechange=()=>{if(ctx!==sfxCtx)return;if(ctx.state==='running'){sfxNeedsReset=false;sfxDownSince=null;sfxClock=-1;sfxClockAt=performance.now();syncSfxGain()}else if(ctx.state==='closed'){sfxNeedsReset=true}};}
   syncSfxGain();
   if(sfxCtx.state!=='running'&&(!sfxResume||gesture||now-sfxResumeAt>1600)){
    const ctx=sfxCtx,token={};sfxResume=token;sfxResumeAt=now;
@@ -81,10 +81,10 @@ function sfxTick(){
  if(!sfxOn||document.hidden||audioAway||state!=='playing')return;
  let now=performance.now();
  if(!sfxCtx||sfxCtx.state!=='running'){
-  if(sfxResume&&now-sfxResumeAt>2500)sfxNeedsReset=true;
+  if(sfxDownSince===null)sfxDownSince=now;if(now-sfxDownSince>2500)sfxNeedsReset=true;
   unlockSfx(false);return;
  }
- if(sfxCtx.currentTime!==sfxClock){sfxClock=sfxCtx.currentTime;sfxClockAt=now;sfxNeedsReset=false}
+ sfxDownSince=null;if(sfxCtx.currentTime!==sfxClock){sfxClock=sfxCtx.currentTime;sfxClockAt=now;sfxNeedsReset=false}
  else if(now-sfxClockAt>1800){sfxNeedsReset=true;unlockSfx(false)}
 }
 function toggleSfx(){sfxOn=!sfxOn;try{localStorage.setItem('legionSfxV1',sfxOn?'on':'off')}catch(e){}syncSfxGain();if(sfxOn)unlockSfx(true)}
@@ -165,7 +165,7 @@ function recoverAudio(gesture=false){
  audioSession();unlockSfx(gesture);
  if(wantsMusic()&&(soundtrack.paused||audioBlocked||audioPending))enableAudio(gesture);
 }
-function backgroundAudio(){audioAway=true;stopMusic();syncSfxGain();sfxResume=null;sfxTryAt=-Infinity;sfxClock=-1}
+function backgroundAudio(){audioAway=true;stopMusic();syncSfxGain();sfxResume=null;sfxTryAt=-Infinity;sfxClock=-1;sfxDownSince=null}
 function foregroundAudio(){if(document.hidden)return;audioAway=false;sfxTryAt=-Infinity;lastAudioAttempt=-Infinity;lastMediaAdvance=performance.now();sfxClock=-1;syncSfxGain();recoverAudio(false)}
 for(let ev of ['playing','canplay'])soundtrack.addEventListener(ev,()=>{if(ev==='playing'){audioBlocked=false;lastMediaAdvance=performance.now();musicButton();if(!wantsMusic())soundtrack.pause()}else recoverAudio(false)});
 soundtrack.addEventListener('error',()=>{audioBlocked=true;musicButton()});
